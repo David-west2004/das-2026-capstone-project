@@ -5,6 +5,8 @@ import {
   createEvent,
   addTier,
   publishEvent,
+  unpublishEvent,
+  listEventSummaries,
   bookTickets,
   cancelBooking,
   joinWaitlist,
@@ -34,21 +36,37 @@ describe('inventory', () => {
   });
 
   describe('creating events and tiers', () => {
-    it('starts events as drafts', () => {
+    it('starts events as drafts with an id and excludes them from public summaries', () => {
+      assert.ok(event.id);
       assert.equal(event.status, 'draft');
+      assert.equal(listEventSummaries(store).length, 0);
+      assert.equal(listEventSummaries(store, { publishedOnly: false }).length, 1);
     });
 
-    it('rejects a missing title, a bad date and bad numbers', () => {
-      throwsCode(() => createEvent(store, { title: ' ', city: 'x', startsAt: '2026-12-05' }), 'VALIDATION');
-      throwsCode(() => createEvent(store, { title: 'x', city: 'x', startsAt: 'nope' }), 'VALIDATION');
+    it('saves a new tier with 0 sold and full capacity left', () => {
+      const freshTier = addTier(store, event.id, { name: 'General', priceCents: 500000, capacity: 100 });
+      assert.equal(freshTier.sold, 0);
+      assert.equal(seatsLeft(freshTier), 100);
+    });
+
+    it('rejects a missing title or city, a bad date and bad numbers without saving', () => {
+      const emptyStore = createStore();
+      throwsCode(() => createEvent(emptyStore, { title: ' ', city: 'Lagos', startsAt: '2026-12-05' }), 'VALIDATION');
+      throwsCode(() => createEvent(emptyStore, { title: 'x', city: ' ', startsAt: '2026-12-05' }), 'VALIDATION');
+      throwsCode(() => createEvent(emptyStore, { title: 'x', city: 'Lagos', startsAt: 'nope' }), 'VALIDATION');
+      assert.equal(emptyStore.events.size, 0);
       throwsCode(() => addTier(store, event.id, { name: 'x', priceCents: 19.99, capacity: 5 }), 'VALIDATION');
       throwsCode(() => addTier(store, event.id, { name: 'x', priceCents: 100, capacity: 0 }), 'VALIDATION');
+      throwsCode(() => addTier(store, 'missing-event-id', { name: 'x', priceCents: 100, capacity: 5 }), 'NOT_FOUND');
     });
 
-    it('cannot publish an event with no tiers', () => {
+    it('cannot publish an event with no tiers, and can publish and unpublish an event with tiers', () => {
       const empty = createEvent(store, { title: 'Empty', city: 'Abuja', startsAt: '2026-12-06' });
       throwsCode(() => publishEvent(store, empty.id), 'INVALID_STATE');
       assert.equal(publishEvent(store, event.id).status, 'published');
+      assert.equal(listEventSummaries(store).length, 1);
+      assert.equal(unpublishEvent(store, event.id).status, 'draft');
+      assert.equal(listEventSummaries(store).length, 0);
     });
   });
 

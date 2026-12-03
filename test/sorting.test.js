@@ -32,6 +32,13 @@ describe('mergeSort', () => {
     );
   });
 
+  it('returns a new array even for empty and single-item inputs', () => {
+    const empty = [];
+    const single = [{ id: 1 }];
+    assert.notEqual(mergeSort(empty), empty);
+    assert.notEqual(mergeSort(single), single);
+  });
+
   it('gives the same result as the built-in sort on random data', () => {
     const data = Array.from({ length: 500 }, () => Math.floor(Math.random() * 100));
     const expected = [...data].sort((a, b) => a - b);

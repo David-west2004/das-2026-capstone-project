@@ -6,14 +6,9 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 ## Build 2
 
 ### Prompt 1: Build 2 prompt (docs/build-2.md)
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
-
-### Prompt 2:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** Audit and complete Build 2 (`docs/build-2.md`, `src/domain/eventSearch.js`, `src/domain/sorting.js`, `src/domain/inventory.js`, and `test/`) with pure functions, a custom stable merge sort (no `Array.prototype.sort`), integer minor-unit money, zero external dependencies, and `node:test`.
+- **What came back:** `sorting.js` and `eventSearch.js` were already in place; added `unpublishEvent` to `src/domain/inventory.js`, S04 acceptance criteria to `docs/build-2.md`, exported `EVENT_COMPARATORS` in `src/domain/eventSearch.js`, and expanded tests across `sorting.test.js`, `eventSearch.test.js`, and `inventory.test.js` (35/35 Build 2 unit tests passing).
+- **What was wrong (or "nothing"):** S04 lacked `unpublishEvent` and acceptance criteria, `EVENT_COMPARATORS` was not exported for direct testing, and `docs/build-2.md` had minor nuances (`kobo` vs `cents`, tie-breaking wording, and no `category` field on events). Left unrelated later-build HTTP static-route failures out of Build 2 scope.
 
 ## Build 3
 

@@ -8,7 +8,8 @@ import {
   bookTickets,
   listEventSummaries,
 } from '../src/domain/inventory.js';
-import { filterEvents, sortEvents, searchEvents } from '../src/domain/eventSearch.js';
+import { filterEvents, sortEvents, searchEvents, EVENT_COMPARATORS } from '../src/domain/eventSearch.js';
+import { mergeSort } from '../src/domain/sorting.js';
 import { DomainError } from '../src/domain/errors.js';
 
 const titles = (events) => events.map((e) => e.title);
@@ -77,9 +78,42 @@ describe('event search', () => {
       assert.ok(!titles(filterEvents(summaries, { onlyAvailable: true })).includes('Sold Out Gig'));
     });
 
-    it('rejects nonsense input', () => {
-      assert.throws(() => filterEvents(summaries, { from: 'yesterday-ish' }), DomainError);
-      assert.throws(() => filterEvents(summaries, { maxPriceCents: -5 }), DomainError);
+    it('rejects nonsense input with VALIDATION', () => {
+      assert.throws(
+        () => filterEvents(summaries, { from: 'yesterday-ish' }),
+        (err) => err instanceof DomainError && err.code === 'VALIDATION',
+      );
+      assert.throws(
+        () => filterEvents(summaries, { to: 'not-a-date' }),
+        (err) => err instanceof DomainError && err.code === 'VALIDATION',
+      );
+      assert.throws(
+        () => filterEvents(summaries, { maxPriceCents: -5 }),
+        (err) => err instanceof DomainError && err.code === 'VALIDATION',
+      );
+      assert.throws(
+        () => filterEvents(summaries, { maxPriceCents: 19.99 }),
+        (err) => err instanceof DomainError && err.code === 'VALIDATION',
+      );
+    });
+
+    it('excludes events with no tiers from maxPriceCents filters and handles empty lists', () => {
+      const withTierless = [
+        ...summaries,
+        {
+          id: 'no-tiers',
+          title: 'Freeform Meetup',
+          city: 'Lagos',
+          venue: 'Lagos Hub',
+          startsAt: '2026-12-08T10:00:00Z',
+          status: 'published',
+          tierCount: 0,
+          minPriceCents: null,
+          seatsLeft: 0,
+        },
+      ];
+      assert.ok(!titles(filterEvents(withTierless, { maxPriceCents: 100000 })).includes('Freeform Meetup'));
+      assert.deepEqual(filterEvents([], { q: 'jazz', maxPriceCents: 5000 }), []);
     });
   });
 
@@ -105,7 +139,46 @@ describe('event search', () => {
       const before = titles(summaries);
       sortEvents(summaries, 'price');
       assert.deepEqual(titles(summaries), before);
-      assert.throws(() => sortEvents(summaries, 'constructor'), DomainError);
+      assert.throws(
+        () => sortEvents(summaries, 'constructor'),
+        (err) => err instanceof DomainError && err.code === 'VALIDATION',
+      );
+    });
+
+    it('puts events with no tiers last when sorting by price, and handles empty lists', () => {
+      const withTierless = [
+        {
+          id: 'no-tiers',
+          title: 'Aaa Tierless',
+          city: 'Lagos',
+          venue: 'Hub',
+          startsAt: '2026-12-01T10:00:00Z',
+          status: 'published',
+          tierCount: 0,
+          minPriceCents: null,
+          seatsLeft: 0,
+        },
+        ...summaries,
+      ];
+      const sorted = sortEvents(withTierless, 'price');
+      assert.equal(sorted.at(-1).id, 'no-tiers');
+      assert.deepEqual(sortEvents([], 'date'), []);
+      assert.deepEqual(searchEvents([], { city: 'Lagos' }, 'price'), []);
+    });
+
+    it('exports reusable comparators that preserve tie-breaking stability', () => {
+      const sameDay = [
+        { id: '2', title: 'Beta', startsAt: '2026-12-05T10:00:00Z', minPriceCents: 1000, seatsLeft: 10 },
+        { id: '1', title: 'Alpha', startsAt: '2026-12-05T10:00:00Z', minPriceCents: 1000, seatsLeft: 10 },
+      ];
+      assert.deepEqual(
+        mergeSort(sameDay, EVENT_COMPARATORS.date).map((e) => e.title),
+        ['Alpha', 'Beta'],
+      );
+      assert.deepEqual(
+        mergeSort(sameDay, EVENT_COMPARATORS.title).map((e) => e.title),
+        ['Alpha', 'Beta'],
+      );
     });
   });
 

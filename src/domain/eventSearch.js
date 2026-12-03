@@ -59,7 +59,7 @@ const compareText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const byTitleThenId = (a, b) =>
   compareText(a.title.toLowerCase(), b.title.toLowerCase()) || compareText(a.id, b.id);
 
-const SORTERS = {
+export const EVENT_COMPARATORS = {
   // ISO date strings sort correctly as plain text.
   date: (a, b) => compareText(a.startsAt, b.startsAt) || byTitleThenId(a, b),
   // Events with no tiers have no price: put them last.
@@ -70,6 +70,14 @@ const SORTERS = {
   },
   // Most seats left first.
   availability: (a, b) => b.seatsLeft - a.seatsLeft || byTitleThenId(a, b),
+  // Alphabetical by title, then id.
+  title: byTitleThenId,
+};
+
+const SORTERS = {
+  date: EVENT_COMPARATORS.date,
+  price: EVENT_COMPARATORS.price,
+  availability: EVENT_COMPARATORS.availability,
 };
 
 export const SORT_OPTIONS = Object.keys(SORTERS);
