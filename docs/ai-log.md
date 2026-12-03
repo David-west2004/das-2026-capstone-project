@@ -3,6 +3,13 @@
 Every time you give an AI tool a significant prompt, add an entry. Three lines each.
 "Nothing was wrong" is allowed, but it is rarely true. Your instructor will read this.
 
+## Build 1
+
+### Prompt 1: Build 1 audit and verification (docs/milestones.md, docs/user-stories.md)
+- **What I asked:** Audit and verify the Build 1 domain core (`src/domain/` and `scripts/`) against `docs/milestones.md` and `docs/user-stories.md`, enforcing pure domain logic, integer minor units for money, zero external dependencies, and no later-build scope creep.
+- **What came back:** A file-by-file audit across `package.json`, `src/domain/errors.js`, `src/domain/ids.js`, `src/domain/validation.js`, `src/domain/waitlistQueue.js`, `src/domain/inventory.js`, `scripts/demo.js`, `scripts/benchmark-lookup.js`, and the existing unit tests, confirming that all Build 1 deliverables were already implemented with no code edits required. Verification runs: `npm run demo` exited 0; `npm run benchmark` measured `Array.find` (~382.00 ms) vs. `Map.get` (~0.55 ms) over 100,000 bookings and 500 lookups; `node --test --test-reporter=spec test/inventory.test.js test/queue.test.js` passed 15/15; `npm test` passed 192/194.
+- **What was wrong (or "nothing"):** Nothing in the Build 1 domain implementation required edits, so no code changes were made; however, the audit surfaced several ambiguities and edge cases to keep in mind: `newReference()` in the docs vs. `referenceCode()` exported by `src/domain/ids.js`; `src/domain/inventory.js` calling `new Date().toISOString()` directly for `createdAt` instead of using an injected clock/timestamp; FIFO waitlist head-of-line blocking when `seatsLeft(tier) < head.quantity` and potential seat contention after `offerNextOnWaitlist` dequeues without holding seats; `bookTickets` permitting bookings on non-published events (deferred to the service layer) and `HOLDS_SEATS` covering `'paid'` bookings before Build 8 refund handling; missing `requireText` checks on `organizerId`/`userId` and duplicate `userId` entries in `joinWaitlist`; and `origin/main` already containing Builds 1–9 files, with `npm test` showing 2 unrelated HTTP static-serving failures (`500 !== 200`) due to an unbuilt frontend bundle.
+
 ## Build 2
 
 ### Prompt 1: Build 2 prompt (docs/build-2.md)
